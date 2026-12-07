@@ -1,0 +1,10 @@
+baseline-1.5b: 142/200 correct = 71.0% (95% CI 64.4% to 76.8%); no answer: 0, cut off by max_tokens: 2
+awq-1.5b: 129/200 correct = 64.5% (95% CI 57.7% to 70.8%); no answer: 0, cut off by max_tokens: 1
+
+baseline-1.5b                 142/200  71.0%  (95% CI 64.4% to 76.8%)   no answer: 0, truncated: 2
+awq-1.5b                      129/200  64.5%  (95% CI 57.7% to 70.8%)   no answer: 0, truncated: 1
+
+Difference (awq-1.5b minus baseline-1.5b): -6.5 percentage points
+Questions only baseline-1.5b got right: 30;  only awq-1.5b got right: 17
+Paired exact test p-value: 0.079  (no statistically detectable difference)
+With n=200, each accuracy is uncertain by roughly +/-7 points; only large drops are detectable. Use --n 500 or more for tighter bounds.

@@ -1,0 +1,13 @@
+{
+  "requests": 64,
+  "concurrency": 4,
+  "wall_seconds": 46.28,
+  "output_tokens": 7819,
+  "throughput_tokens_per_s": 169.0,
+  "ttft_p50_s": 0.0289,
+  "ttft_p95_s": 0.2463,
+  "itl_p50_ms": 15.34,
+  "itl_p95_ms": 89.73,
+  "e2e_p50_s": 1.996,
+  "e2e_p95_s": 7.766
+}

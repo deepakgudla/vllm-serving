@@ -1,0 +1,136 @@
+# Template rendered with envsubst. Variables:
+#   NAME (vllm | vllm-canary), TRACK (stable | canary), IMAGE, MODEL, REVISION, QUANTIZATION,
+#   SERVED_NAME, MAX_MODEL_LEN, GPU_MEM_UTIL, EXTRA_ARGS (empty values fall back to serve/start.sh defaults)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ${NAME}-cache
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${NAME}
+  labels:
+    app: vllm
+    track: ${TRACK}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate        # one GPU per replica, so the old pod must release it first
+  selector:
+    matchLabels:
+      app: vllm
+      track: ${TRACK}
+  template:
+    metadata:
+      labels:
+        app: vllm
+        track: ${TRACK}
+    spec:
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      imagePullSecrets:
+        - name: ghcr-pull      # optional: only needed if the image is private
+      initContainers:
+        # Pre-stage weights into the PVC (safetensors + tokenizer files only) so the
+        # serving container starts from a warm cache. Re-runs are no-ops once cached.
+        - name: prestage-weights
+          image: ${IMAGE}
+          command: ["python3", "-c"]
+          args:
+            - |
+              import os
+              from huggingface_hub import snapshot_download
+              snapshot_download(
+                  os.environ["MODEL"],
+                  revision=os.environ.get("REVISION") or None,
+                  allow_patterns=["*.json", "*.safetensors", "*.txt", "*.model", "tokenizer*", "*.jinja"],
+              )
+          env:
+            - name: MODEL
+              value: "${MODEL}"
+            - name: REVISION
+              value: "${REVISION}"
+            - name: HF_HOME
+              value: /cache
+            - name: HF_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: hf-token
+                  key: token
+                  optional: true
+          volumeMounts:
+            - name: cache
+              mountPath: /cache
+      containers:
+        - name: vllm
+          image: ${IMAGE}
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: MODEL
+              value: "${MODEL}"
+            - name: REVISION
+              value: "${REVISION}"
+            - name: QUANTIZATION
+              value: "${QUANTIZATION}"
+            - name: SERVED_NAME
+              value: "${SERVED_NAME}"
+            - name: MAX_MODEL_LEN
+              value: "${MAX_MODEL_LEN}"
+            - name: GPU_MEM_UTIL
+              value: "${GPU_MEM_UTIL}"
+            - name: EXTRA_ARGS
+              value: "${EXTRA_ARGS}"
+            - name: HF_HOME
+              value: /cache
+            - name: HF_HUB_OFFLINE
+              value: "1"        # serve only what was pre-staged
+            - name: HF_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: hf-token
+                  key: token
+                  optional: true
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+          volumeMounts:
+            - name: cache
+              mountPath: /cache
+            - name: shm
+              mountPath: /dev/shm
+          startupProbe:         # allow up to 30 min for large checkpoints to load
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 180
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+            failureThreshold: 6
+      volumes:
+        - name: cache
+          persistentVolumeClaim:
+            claimName: ${NAME}-cache
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 2Gi

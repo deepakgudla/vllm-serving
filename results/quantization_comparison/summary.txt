@@ -1,0 +1,44 @@
+
+=== awq-1.5b  (3 runs) ===
+  throughput (tok/s)                         median   179.800   min   169.000   max   211.600
+  ITL p50 (ms)                               median    15.120   min    14.740   max    15.340
+  ITL p95 (ms)                               median    33.170   min    29.460   max    89.730
+  E2E p50 (s)                                median     1.903   min     1.891   max     1.996
+  E2E p95 (s)                                median     6.236   min     5.398   max     7.766
+  TTFT p50 (s)  [prefix-cache flattered]     median     0.029   min     0.029   max     0.031
+  nvidia-smi VRAM after load: 7055 MiB, 8188 MiB
+  engine lines:
+     Starting: vllm serve Qwen/Qwen2.5-1.5B-Instruct-AWQ --host 0.0.0.0 --port 8000 --served-model-name chat-model --max-model-len 4096 --gpu-memory-utilization 0.85
+     [1;36m(APIServer pid=1)[0;0m INFO 12-06 20:00:47 [utils.py:326] non-default args: {'model_tag': 'Qwen/Qwen2.5-1.5B-Instruct-AWQ', 'host': '0.0.0.0', 'enable_a
+     [1;36m(APIServer pid=1)[0;0m INFO 12-06 20:01:01 [awq_marlin.py:117] The model is convertible to awq_marlin during runtime. Using awq_marlin kernel.
+     [1;36m(EngineCore_0 pid=124)[0;0m INFO 12-06 20:01:18 [core.py:74] Initializing a V1 LLM engine (v0.10.1.1) with config: model='Qwen/Qwen2.5-1.5B-Instruct-AWQ
+     Model loading took 1.1018 GiB and 136.799418 seconds
+     Available KV cache memory: 5.52 GiB
+     GPU KV cache size: 206,640 tokens
+     Maximum concurrency for 4,096 tokens per request: 50.45x
+  GPU while busy: busy samples=70  max temp=80C  max power=47W  lowest SM clock=1890 MHz (61% of max)
+
+=== baseline-1.5b  (3 runs) ===
+  throughput (tok/s)                         median   171.600   min   113.400   max   181.700
+  ITL p50 (ms)                               median    20.180   min    20.070   max    20.950
+  ITL p95 (ms)                               median    30.830   min    28.280   max   142.460
+  E2E p50 (s)                                median     2.619   min     2.603   max     2.624
+  E2E p95 (s)                                median     5.623   min     4.922   max     9.783
+  TTFT p50 (s)  [prefix-cache flattered]     median     0.040   min     0.040   max     0.041
+  nvidia-smi VRAM after load: 7217 MiB, 8188 MiB
+  engine lines:
+     Model loading took 2.8871 GiB and 233.885417 seconds
+     Available KV cache memory: 3.73 GiB
+     GPU KV cache size: 139,504 tokens
+     Maximum concurrency for 4,096 tokens per request: 34.06x
+  GPU while busy: busy samples=122  max temp=78C  max power=44W  lowest SM clock=1020 MHz (33% of max)
+
+=== awq-1.5b relative to baseline-1.5b (median awq-1.5b / median baseline-1.5b) ===
+  >1.00x is higher; for throughput higher is better, for latency lower is better
+  throughput (tok/s)       1.05x
+  ITL p50 (ms)             0.75x
+  ITL p95 (ms)             1.08x
+  E2E p50 (s)              0.73x
+  E2E p95 (s)              1.11x
+
+Note: nvidia-smi VRAM is similar for both configs because vLLM reserves a fixed fraction of GPU memory. Use the 'Model loading took' and 'GPU KV cache size' lines to show what quantization actually saved.
